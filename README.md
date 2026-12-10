@@ -1,9 +1,9 @@
-# 🌙 NIGHT WATCH
+﻿# NIGHT WATCH
 ### Banking Fraud Detection and Risk Management API
 
 **Team:** Fourbit Warriors  
 **Language:** Python  
-**Framework:** FastAPI  
+**Framework:** FastAPI
 
 ## About the Project
 
@@ -11,9 +11,9 @@ NIGHT WATCH is a banking fraud detection system designed to identify suspicious 
 
 It analyzes banking events, transaction history, and predefined rules to determine whether a transaction should be:
 
-- **APPROVE** – Allow the transaction.
-- **HOLD** – Hold the transaction for further review.
-- **DECLINE** – Reject the transaction.
+- **APPROVE** - Allow the transaction.
+- **HOLD** - Hold the transaction for further review.
+- **DECLINE** - Reject the transaction.
 
 ## Key Features
 
@@ -39,7 +39,7 @@ It analyzes banking events, transaction history, and predefined rules to determi
 - Uvicorn
 - Pytest
 - Git and GitHub
-- Render (deployment target)
+- Render
 
 ## Installation
 
@@ -48,7 +48,7 @@ git clone https://github.com/MehediHossain2021/Fourbit_Warrioirs.git
 cd Fourbit_Warrioirs
 
 python -m venv venv
-source venv/Scripts/activate
+venv\Scripts\activate
 
 pip install -r requirements.txt
 ```
@@ -72,4 +72,4 @@ Open API documentation:
 
 ---
 
-**NIGHT WATCH – Making Every Transaction Count.**
+**NIGHT WATCH - Making Every Transaction Count.**
