@@ -1,4 +1,5 @@
 
+import time
 from typing import Any
 
 
@@ -11,19 +12,16 @@ def is_duplicate(session: Any, seq: int) -> bool:
 
 
 def check_sequence(session: Any, seq: int) -> str:
-    if seq in session.responses:
+    if seq in session.received_payloads:
         return "DUPLICATE"
 
-    if seq in session.received_payloads:
-        return "DUPLICATE_PENDING"
+    if seq < session.next_seq:
+        return "STALE"
 
     if seq == session.next_seq:
         return "EXPECTED"
 
-    if seq > session.next_seq:
-        return "FUTURE"
-
-    return "STALE"
+    return "FUTURE"
 
 
 def register_event(
@@ -31,47 +29,84 @@ def register_event(
     seq: int,
     event: dict[str, Any]
 ) -> str:
-    """
-    Register an incoming event.
-
-    EXPECTED: event is the next expected sequence.
-    FUTURE: event is stored for later processing.
-    DUPLICATE: same sequence and same payload.
-    PAYLOAD_MISMATCH: same sequence but different payload.
-    STALE: sequence is already behind the expected sequence.
-    """
     with session.lock:
         status = check_sequence(session, seq)
 
         if status == "DUPLICATE":
-            if session.received_payloads.get(seq) == event:
-                return "DUPLICATE"
-            return "PAYLOAD_MISMATCH"
-
-        if status == "DUPLICATE_PENDING":
-            if session.received_payloads.get(seq) == event:
+            if session.received_payloads[seq] == event:
                 return "DUPLICATE"
             return "PAYLOAD_MISMATCH"
 
         if status == "STALE":
             return "STALE_SEQ"
 
-        session.received_payloads[seq] = event
+        session.received_payloads[seq] = event.copy()
 
         if status == "FUTURE":
-            session.pending_events[seq] = event
+            session.pending_events[seq] = event.copy()
+
+            if session.gap_started_at is None:
+                session.gap_started_at = time.monotonic()
+
             return "BUFFERED"
 
         return "EXPECTED"
 
 
 def get_next_pending(session: Any):
-    """Return the next buffered event if available."""
     with session.lock:
         return session.pending_events.get(session.next_seq)
 
 
+def pop_next_pending(session: Any):
+    with session.lock:
+        return session.pending_events.pop(session.next_seq, None)
+
+
 def advance_sequence(session: Any) -> None:
-    """Advance sequence after successful processing."""
     with session.lock:
         session.next_seq += 1
+
+        if session.next_seq in session.pending_events:
+            session.gap_started_at = None
+        elif session.pending_events:
+            if session.gap_started_at is None:
+                session.gap_started_at = time.monotonic()
+        else:
+            session.gap_started_at = None
+
+
+def advance_gap_if_expired(session: Any) -> bool:
+    """
+    Skip a missing sequence slot after the configured gap timeout.
+    The next available buffered event can then be processed.
+    """
+    with session.lock:
+        if not session.pending_events:
+            session.gap_started_at = None
+            return False
+
+        if session.next_seq in session.pending_events:
+            session.gap_started_at = None
+            return False
+
+        if session.gap_started_at is None:
+            session.gap_started_at = time.monotonic()
+            return False
+
+        elapsed_ms = (
+            time.monotonic() - session.gap_started_at
+        ) * 1000
+
+        if elapsed_ms < session.gap_timeout_ms:
+            return False
+
+        next_available = min(session.pending_events)
+
+        if next_available <= session.next_seq:
+            return False
+
+        session.next_seq = next_available
+        session.gap_started_at = None
+
+        return True
