@@ -76,6 +76,6 @@ def test_event_schema_rejects_boolean_sequence():
         EventRequest.model_validate({
             "session_id": "session-001",
             "seq": True,
-            "ts": 2000,
+            "ts": "2026-12-10T21:30:00+06:00",
             "type": "TRANSFER"
         })
