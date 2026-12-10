@@ -33,8 +33,8 @@ def register_event(
         status = check_sequence(session, seq)
 
         if status == "DUPLICATE":
-            if session.received_payloads[seq] == event:
-                return "DUPLICATE"
+            if same_event_payload(session.received_payloads[seq], event):
+                   return "DUPLICATE"
             return "PAYLOAD_MISMATCH"
 
         if status == "STALE":
@@ -110,3 +110,12 @@ def advance_gap_if_expired(session: Any) -> bool:
         session.gap_started_at = None
 
         return True
+
+def same_event_payload(first: dict, second: dict) -> bool:
+    first_payload = first.copy()
+    second_payload = second.copy()
+
+    first_payload.pop("received_at", None)
+    second_payload.pop("received_at", None)
+
+    return first_payload == second_payload

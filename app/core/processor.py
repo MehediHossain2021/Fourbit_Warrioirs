@@ -42,7 +42,7 @@ SUPPORTED_TYPES = {
     "SIM_SWAP",
     "TRANSFER",
 }
-
+from app.core.ordering import same_event_payload
 
 def make_response(
     event: dict,
@@ -246,8 +246,11 @@ def process_event(session: Any, event: dict) -> dict:
     with session.lock:
         # Return the exact cached response for completed duplicates.
         if seq in session.responses:
-            if session.received_payloads.get(seq) == event:
-                return deepcopy(session.responses[seq])
+            if same_event_payload(
+    session.received_payloads.get(seq, {}),
+    event
+):
+             return deepcopy(session.responses[seq])
 
             return {
                 "seq": seq,
